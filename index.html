@@ -306,6 +306,7 @@
   const wraps = {};
   document.querySelectorAll('.frame-wrap').forEach(w => wraps[w.dataset.tool] = w);
   const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+  if (LIHAT) tabs.forEach(t => { if (t.dataset.tool !== 'katalog') t.style.display = 'none'; });
   const indicator = document.getElementById('tabIndicator');
   const splashStatus = document.getElementById('splashStatus');
   const DESKTOP_MQ = window.matchMedia('(min-width:1024px) and (pointer:fine)');
