@@ -274,6 +274,7 @@
     populasi: 'https://markom-sudo.github.io/Populasi/',
     peta:     'https://markom-sudo.github.io/PetaDistributor/index.html',
   };
+  const LIHAT = /^#lihat\/T[0-9a-f]{32}$/.test(location.hash) ? location.hash.slice(1) : null;
 
   const READY_FALLBACK_MS = 8000;
   const MIN_SPLASH_MS = 700;
@@ -334,6 +335,7 @@
     return '#' + name + ((name === 'katalog' && katalogPath) ? '/' + katalogPath : '');
   }
   function syncHash() {
+    if (LIHAT) return;
     try { history.replaceState(history.state, '', hashFor(currentTool)); } catch (e) {}
   }
   function sendGoto(path) {
@@ -358,17 +360,15 @@
   }
 
   function ensureFrame(name) {
+    if (LIHAT && name !== 'katalog') return;                 // Populasi & Peta tidak pernah dimuat
     const wrap = wraps[name];
     if (wrap.querySelector('iframe')) return;
     const iframe = document.createElement('iframe');
     iframe.className = 'tool-frame';
-    iframe.src = TOOL_URLS[name];
+    iframe.src = TOOL_URLS[name] + ((LIHAT && name === 'katalog') ? '#' + LIHAT : '');
     iframe.title = name;
-    iframe.allow = 'web-share; clipboard-write; fullscreen';   // tombol Bagikan, salin link, layar penuh 360/3D
+    iframe.allow = 'web-share; clipboard-write; fullscreen';
     iframe.setAttribute('allowfullscreen', '');
-    // Tab selain katalog: anggap siap begitu halamannya selesai dimuat
-    // (katalog menunggu sinyal __elitechReady dari dalam, supaya splash
-    // baru hilang setelah grid produk benar-benar tampil).
     if (name !== 'katalog') iframe.addEventListener('load', () => markReady(name));
     iframe.addEventListener('load', () => { sendMode(name); sendTheme(name); });
     wrap.appendChild(iframe);
@@ -672,6 +672,8 @@
 
   // Hash diubah manual (mis. menempel link baru di tab yang sudah terbuka)
   window.addEventListener('hashchange', () => {
+    if (LIHAT) return;
+    if (/^#lihat\//.test(location.hash)) { location.reload(); return; }
     const h = parseHash();
     if (!TOOL_URLS[h.tool]) return;
     if (h.tool === 'katalog') {
@@ -703,10 +705,11 @@
   applyTheme(themePref, true);
   setOffline();
 
-  // buka tab terakhir / dari link (#peta, #katalog/produk/<id>)
+  // buka tab terakhir / dari link (#peta, #katalog/produk/<id>); mode lihat selalu katalog saja
   (function () {
+    if (LIHAT) return;
     const h = parseHash(), saved = lsGet(LS_TAB);
-    if (h.tool === 'katalog' && h.path) {          // link langsung ke halaman di dalam katalog
+    if (h.tool === 'katalog' && h.path) {
       katalogPath = h.path;
       pendingGoto = h.path;
     }
